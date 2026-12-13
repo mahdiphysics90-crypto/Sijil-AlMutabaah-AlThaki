@@ -1,0 +1,7 @@
+SmartSchool v24.1
+- تثبيت دليل النشر على خدمة Worker الحالية smartschool-license-manager.
+- توثيق ربط KV الحالي SmartSchool-Licenses باسم LICENSES.
+- التنبيه إلى عدم استخدام المساحة الجديدة الفارغة SMARTSCHOOL_LICENSES_V24 في التطبيق الحالي.
+- الإبقاء على أسرار RSA الحالية وعدم تدويرها.
+- واجهة Mastercard وWhatsApp ومهلة 72 ساعة موجودة في ملفات التطبيق المرفقة.
+- لم يتم إنشاء APK أو EXE في هذه الحزمة؛ يجب تشغيل GitHub Actions وإجراء اختبارات القبول المذكورة في الدليل.
