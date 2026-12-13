@@ -1,0 +1,98 @@
+
+name: Build Sijil AlMutabaah Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install JavaScript dependencies
+        run: npm install
+
+      - name: Bundle Android print bridge
+        run: |
+          npm run build:print-bridge
+          test -s app/print-bridge.bundle.js
+
+      - name: Verify app version and identity
+        run: |
+          grep -q '"version": "24.2.9"' package.json
+          grep -q "com.smartschool.followup" capacitor.config.ts
+          grep -q "سجل المتابعة الذكي" capacitor.config.ts
+          grep -q "const APP_VERSION = '24.2.9';" app/index.html
+          grep -q 'print-bridge.bundle.js' app/index.html
+          test -s android-native/SmartSchoolPrintPlugin.java
+          test -s android-native/MainActivity.java
+
+      - name: Generate Android project
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+
+      - name: Install native Android print plugin
+        run: |
+          npm run android:install-native
+          grep -q 'SmartSchoolPrintPlugin' android/app/src/main/java/com/smartschool/followup/MainActivity.java
+          grep -q 'versionCode 240209' android/app/build.gradle
+          grep -q 'versionName "24.2.9"' android/app/build.gradle
+
+      - name: Sync Android project
+        run: npx cap sync android
+
+      - name: Verify Android assets and plugins
+        run: |
+          test -s android/app/src/main/assets/public/print-bridge.bundle.js
+          test -s android/app/src/main/assets/public/index.html
+          grep -q 'PrinterPlugin' android/app/src/main/assets/capacitor.plugins.json
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Verify final APK
+        run: |
+          APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK_PATH"
+          unzip -l "$APK_PATH" | grep -q 'assets/public/print-bridge.bundle.js'
+          unzip -p "$APK_PATH" assets/public/print-bridge.bundle.js | grep -q 'SmartSchoolPrint'
+          unzip -p "$APK_PATH" assets/public/index.html | grep -q 'الإصدار 24.2.9'
+          unzip -p "$APK_PATH" assets/public/index.html | grep -q 'SmartSchoolPrintPlugin'
+          unzip -p "$APK_PATH" assets/capacitor.plugins.json | grep -q 'PrinterPlugin'
+          unzip -p "$APK_PATH" 'classes*.dex' | grep -a -q 'SmartSchoolPrintPlugin'
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+                  name: Sijil-AlMutabaah-AlThaki-v24.2.9
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          name: Sijil-AlMutabaah-AlThaki-v24.2.9
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
