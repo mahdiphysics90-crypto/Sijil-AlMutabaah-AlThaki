@@ -1,0 +1,66 @@
+
+name: Build Sijil AlMutabaah iOS Simulator
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'app/**'
+      - 'package.json'
+      - 'capacitor.config.ts'
+      - '.github/workflows/ios-build.yml'
+    branches:
+      - main
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install JavaScript dependencies
+        run: npm install
+
+      - name: Install Capacitor iOS
+        run: npm install @capacitor/ios@^7.4.3
+
+      - name: Bundle print bridge
+        run: |
+          npm run build:print-bridge
+          test -s app/print-bridge.bundle.js
+
+      - name: Verify app identity
+        run: |
+          grep -q '"version": "24.2.9"' package.json
+          grep -q 'الإصدار 24.2.9' app/index.html
+          test -s capacitor.config.ts
+
+      - name: Generate iOS project
+        run: |
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Build iOS Simulator
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Upload iOS build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sijil-AlMutabaah-iOS-Simulator-v24.2.9
+          path: ios/App/build/
+          if-no-files-found: warn
